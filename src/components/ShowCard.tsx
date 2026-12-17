@@ -38,7 +38,7 @@ function ShowCard({ show }: ShowCardProps) {
 
       <div className="show-card-content">
         <h2>
-          <Link to={`/shows/${show.id}`}>{show.title}</Link>
+          <Link to={`/shows/${show.id}`} data-cy="show-title">{show.title}</Link>
         </h2>
 
         <p className={`show-status status-${(show.status ?? '').toLowerCase().replaceAll(' ', '-')}`}>

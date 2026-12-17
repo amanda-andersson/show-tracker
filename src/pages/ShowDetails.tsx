@@ -70,7 +70,7 @@ function ShowDetails() {
       </Link>
 
       <div className="show-details-info">
-        <h1 className="show-form-title">
+        <h1 className="show-form-title" data-cy="show-details-title">
           {genreIcons[show.category ?? 'Other'] ?? '📺'} {show.title}
         </h1>
 
@@ -105,13 +105,14 @@ function ShowDetails() {
         {error && <p>{error}</p>}
 
         <div className="show-details-actions">
-          <Link to={`/shows/${show.id}/edit`} className="details-button">
+          <Link to={`/shows/${show.id}/edit`} className="details-button" data-cy="edit-show-link">
             Edit Show
           </Link>
 
           <button
             type="button"
             className="details-button delete-button"
+            data-cy="delete-show-button"
             onClick={handleDelete}
             disabled={deleting}
           >

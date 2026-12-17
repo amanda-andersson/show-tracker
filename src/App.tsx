@@ -20,7 +20,7 @@ function App() {
               Your personal TV diary
             </span>
 
-            <Link to="/add" className="add-show-link">
+            <Link to="/add" className="add-show-link" data-cy="add-show-link">
               + Add Show
             </Link>
           </nav>
