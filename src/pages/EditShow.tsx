@@ -19,6 +19,8 @@ function EditShow() {
   const [error, setError] = useState('')
 
   useEffect(() => {
+    let ignore = false
+
     async function fetchShow() {
       try {
         const response = await fetch(`${API_URL}/${id}`)
@@ -28,6 +30,8 @@ function EditShow() {
         }
 
         const data: Show = await response.json()
+
+        if (ignore) return
 
         setTitle(data.title)
         setCategory(data.category ?? '')
@@ -42,13 +46,21 @@ function EditShow() {
         setWatchedSeasons(watched || 0)
         setTotalSeasons(total || 0)
       } catch {
-        setError('Could not load show.')
+        if (!ignore) {
+          setError('Could not load show.')
+        }
       } finally {
-        setLoading(false)
+        if (!ignore) {
+          setLoading(false)
+        }
       }
     }
 
     fetchShow()
+
+    return () => {
+      ignore = true
+    }
   }, [id])
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
@@ -101,6 +113,7 @@ function EditShow() {
           <label htmlFor="title">Title</label>
           <input
             id="title"
+            data-cy="title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -192,7 +205,7 @@ function EditShow() {
 
         {error && <p>{error}</p>}
 
-        <button type="submit" disabled={saving}>
+        <button type="submit" data-cy="edit-show-submit" disabled={saving}>
           {saving ? 'Saving...' : 'Save Changes'}
         </button>
       </form>

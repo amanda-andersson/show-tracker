@@ -22,6 +22,7 @@ function Home() {
         <label htmlFor="filter">Filter by status: </label>
         <select
           id="filter"
+          data-cy="status-filter"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         >

@@ -60,9 +60,135 @@ I use two custom hooks in this project:
 
 I used these hooks to keep some of the logic separate from the components and make the code easier to follow.
 
-## Reflection
+## Testing – INL1
 
-I also tried moving the fetch logic for adding, editing and deleting shows into custom hooks, but ran into problems getting everything to work correctly. I decided to go back to the previous solution because it worked reliably.
+### Testverktyg
+
+Jag har valt att använda Cypress för E2E-testning eftersom det är verktyget som används i kursens undervisning. Med Cypress kan jag testa hela användarflöden i en riktig webbläsare.
+
+### Testmiljö
+
+Show Tracker använder ett externt API för att spara TV-serier. För att undvika att testerna påverkar mina befintliga serier har jag skapat en separat testmiljö med en egen API-samling.
+
+- **Utvecklingsmiljö:** port 5173
+- **Testmiljö:** port 5174
+
+Starta testmiljön:
+
+```bash
+npm run dev:test
+```
+
+Starta Cypress i en separat terminal:
+
+```bash
+npx cypress open
+```
+
+Testerna kan även köras direkt i terminalen:
+
+```bash
+npx cypress run
+```
+
+### E2E-tester
+
+| Testfall                                          | Förväntat resultat                                      | Resultat              |
+| ------------------------------------------------- | ------------------------------------------------------- | --------------------- |
+| Ladda startsidan                                  | Startsidan laddas korrekt.                              | Godkänt               |
+| Lägga till en serie                               | Serien sparas och visas på startsidan.                  | Godkänt               |
+| Redigera en serie                                 | Den uppdaterade titeln sparas och visas på detaljsidan. | Godkänt efter buggfix |
+| Radera en serie                                   | Serien raderas och visas inte längre på startsidan.     | Godkänt               |
+| Filtrera efter status                             | Endast serier med vald status visas.                    | Godkänt               |
+| Ogiltigt antal sedda säsonger (negativt testfall) | Felmeddelande visas och serien sparas inte.             | Godkänt               |
+
+**Testresultat: 6 av 6 godkända tester.**
+
+![Samtliga sex E2E-tester godkända](docs/inl1/e2e-tests-passed.png)
+
+### Hantering av testdata
+
+Varje testserie får en unik titel för att undvika att tidigare sparade serier påverkar testresultatet. Testerna använder en separat API-samling och skapade testserier raderas automatiskt vid slutförda testkörningar.
+
+### Identifierad bugg – Redigering av en serie
+
+Under E2E-testningen upptäckte jag att redigering av en serie ibland misslyckades. Trots att en ny titel hade skrivits in visades den gamla titeln på detaljsidan efter sparandet.
+
+Med hjälp av Codex undersökte jag orsaken till problemet. Felsökningen visade att två API-anrop kunde göras när redigeringsformuläret öppnades i utvecklingsmiljön. Ett försenat API-svar kunde då skriva över den nya titeln innan användaren hann spara.
+
+Detta är ett så kallat race condition, där resultatet påverkas av i vilken ordning asynkrona händelser slutförs.
+
+#### Åtgärd
+
+Buggen åtgärdades genom att lägga till en cleanup-funktion i befintlig `useEffect` i `EditShow.tsx`. Funktionen gör att inaktuella API-svar ignoreras och inte längre kan skriva över användarens inmatning.
+
+#### Resultat
+
+Efter åtgärden körde Codex den dåvarande testsviten fem gånger i följd utan några misslyckade tester. Jag verifierade även själv att redigeringstestet fungerade i Cypress.
+
+Cypress-testet behövde inte ändras för att bli godkänt.
+
+**Före buggfix:** Redigeringstestet misslyckades eftersom den gamla titeln visades.
+
+![Misslyckat redigeringstest före buggfix](docs/inl1/bug-before-fix.png)
+
+**Efter buggfix:** Redigeringstestet går igenom och den uppdaterade titeln visas korrekt.
+
+![Godkänt redigeringstest efter buggfix](docs/inl1/bug-after-fix.png)
+
+### Kvalitetssäkring
+
+#### ESLint
+
+Jag valde att använda ESLint för att upptäcka potentiella kodfel och säkerställa att koden följer projektets kodregler.
+
+Vid den första körningen upptäcktes sju fel i Cypress-relaterade filer. Två av felen gällde oanvända parametrar och fem gällde syntaxen i testernas assertioner.
+
+Efter att felen åtgärdats körde jag ESLint igen utan några fel eller varningar. Samtliga sex Cypress-tester fungerade fortfarande efter ändringarna.
+
+Kör ESLint:
+
+```bash
+npm run lint
+```
+
+#### Prettier
+
+Jag valde Prettier som min andra kvalitetssäkringsteknik för att säkerställa en konsekvent kodformatering. Jag anpassade konfigurationen efter projektets befintliga kodstil och begränsade formateringskontrollen till Cypress-filerna.
+
+Vid den första körningen upptäcktes formateringsavvikelser i `cypress.config.ts`. Prettier åtgärdade dessa genom att ändra citattecken och ta bort semikolon.
+
+Efter formateringen kördes Prettier, ESLint och samtliga sex Cypress-tester utan fel.
+
+Kontrollera kodformateringen:
+
+```bash
+npm run format:check
+```
+
+**Före formatering:**
+
+![Prettier upptäcker formateringsavvikelser](docs/inl1/prettier-before.png)
+
+**Efter formatering:**
+
+![Godkänd formateringskontroll med Prettier](docs/inl1/prettier-after.png)
+
+### AI-användning och kritisk granskning
+
+Jag har använt ChatGPT och Codex i VS Code som stöd vid planering, implementation, felsökning och kvalitetssäkring.
+
+Mitt arbetssätt har varit att be Codex presentera en plan innan några kodändringar genomfördes. Jag har sedan granskat planen tillsammans med ChatGPT innan jag godkänt implementationen.
+
+Vid planeringen av testmiljön identifierade vi en risk med att använda samma API-samling för testning och vanlig användning. Jag bad därför Codex att undersöka API-dokumentationen och kontrollera stödet för separata samlingar innan implementationen godkändes.
+
+Ett annat exempel var redigeringstestet, som ibland misslyckades. Istället för att ändra testet för att få det att gå igenom undersökte vi orsaken och åtgärdade buggen i applikationskoden.
+
+AI hjälpte mig även att identifiera och åtgärda ESLint-fel i den genererade testkoden.
+
+Det som fungerade bra var att dela upp arbetet i mindre steg och granska varje plan innan implementationen påbörjades. Jag har också själv kört tester och kontroller för att verifiera resultatet.
+
+En viktig lärdom är att AI-genererad kod behöver granskas och testas. Att ett test går igenom vid en enskild körning betyder inte nödvändigtvis att funktionen alltid fungerar korrekt.
 
 ## Links
 
@@ -72,7 +198,3 @@ I also tried moving the fetch logic for adding, editing and deleting shows into 
 ## Author
 
 Amanda Andersson (@amanda-andersson)
-
-## Grade
-
-Aiming for **VG**, although not all fetch logic is handled by custom hooks.

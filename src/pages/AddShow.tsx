@@ -63,6 +63,7 @@ function AddShow() {
           <label htmlFor="title">Title</label>
           <input
             id="title"
+            data-cy="title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -108,6 +109,7 @@ function AddShow() {
             <label htmlFor="watchedSeasons">Seasons Watched</label>
             <input
               id="watchedSeasons"
+              data-cy="watched-seasons"
               type="number"
               min="0"
               value={watchedSeasons}
@@ -119,6 +121,7 @@ function AddShow() {
             <label htmlFor="totalSeasons">Total Seasons</label>
             <input
               id="totalSeasons"
+              data-cy="total-seasons"
               type="number"
               min="0"
               value={totalSeasons}
@@ -152,9 +155,9 @@ function AddShow() {
           />
         </div>
 
-        {error && <p>{error}</p>}
+        {error && <p data-cy="error-message">{error}</p>}
 
-        <button type="submit" disabled={loading}>
+        <button type="submit" data-cy="add-show-submit" disabled={loading}>
           {loading ? 'Adding...' : 'Add Show'}
         </button>
       </form>
