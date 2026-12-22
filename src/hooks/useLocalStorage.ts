@@ -3,7 +3,14 @@ import { useEffect, useState } from 'react'
 export const useLocalStorage = <T>(key: string, initialValue: T) => {
   const [value, setValue] = useState<T>(() => {
     const cachedValue = localStorage.getItem(key)
-    return cachedValue !== null ? JSON.parse(cachedValue) : initialValue
+
+    if (cachedValue === null) return initialValue
+
+    try {
+      return JSON.parse(cachedValue)
+    } catch {
+      return initialValue
+    }
   })
 
   useEffect(() => {

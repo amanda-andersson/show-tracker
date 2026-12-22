@@ -190,6 +190,131 @@ Det som fungerade bra var att dela upp arbetet i mindre steg och granska varje p
 
 En viktig lärdom är att AI-genererad kod behöver granskas och testas. Att ett test går igenom vid en enskild körning betyder inte nödvändigtvis att funktionen alltid fungerar korrekt.
 
+## Testing – INL2
+
+### Testverktyg
+
+För enhets- och integrationstester har jag använt Vitest tillsammans med React Testing Library och jsdom. Testerna ligger i en separat mapp, `src/__tests__`, och är konfigurerade så att de inte påverkar de befintliga Cypress-testerna från INL1.
+
+### Testmiljö
+
+Till skillnad från E2E-testerna i INL1 använder testerna i INL2 mockade API-anrop. Testerna är därför inte beroende av nätverket eller det externa API:et.
+
+I `setup.ts` finns en gemensam konfiguration som blockerar riktiga fetch-anrop och återställer testmiljön mellan varje test.
+
+### Köra testerna
+
+Installera projektets beroenden:
+
+```bash
+npm install
+```
+
+Kör samtliga enhets- och integrationstester:
+
+```bash
+npm test
+```
+
+För att visa samtliga testnamn i terminalen:
+
+```bash
+npm test -- --reporter=verbose
+```
+
+För att köra testerna automatiskt vid kodändringar:
+
+```bash
+npm run test:watch
+```
+
+### Testtabell
+
+| Testfil                   | Typ         | Vad testas                                        | Vad mockas                |
+| ------------------------- | ----------- | ------------------------------------------------- | ------------------------- |
+| `useLocalStorage.test.ts` | Enhet       | Returnerar standardvärdet när sparat värde saknas | Inget                     |
+| `useLocalStorage.test.ts` | Enhet       | Läser ett tidigare sparat värde                   | Inget                     |
+| `useLocalStorage.test.ts` | Enhet       | Uppdaterar och sparar ett värde                   | Inget                     |
+| `useLocalStorage.test.ts` | Enhet       | Bevarar en tom sträng (gränsfall)                 | Inget                     |
+| `useLocalStorage.test.ts` | Enhet       | Hanterar ogiltig JSON (gränsfall och buggtest)    | Inget                     |
+| `Home.test.tsx`           | Integration | Hämtar och visar serier                           | `fetch`                   |
+| `Home.test.tsx`           | Integration | Visar felmeddelande vid serverfel                 | `fetch`                   |
+| `ShowDetails.test.tsx`    | Integration | Avbryter borttagning av en serie                  | `fetch`, `window.confirm` |
+
+Enhetstesterna testar den egna hooken `useLocalStorage` isolerat. Integrationstesterna testar hur flera delar av applikationen fungerar tillsammans.
+
+### Mockning
+
+#### Mockat API-anrop
+
+Jag har mockat `fetch` för att kunna simulera både lyckade API-anrop och serverfel utan att kommunicera med det riktiga API:et.
+
+Exempel på ett mockat serverfel:
+
+```ts
+vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 500 }))
+```
+
+#### Mockad funktion
+
+I integrationstestet för `ShowDetails` har jag mockat `window.confirm()` för att simulera att användaren väljer att avbryta borttagningen av en serie.
+
+```ts
+vi.spyOn(window, 'confirm').mockReturnValue(false)
+```
+
+Testet kontrollerar att bekräftelsefunktionen anropas, att inget DELETE-anrop görs och att serien fortfarande visas.
+
+### Identifierad bugg – Ogiltig JSON i localStorage
+
+Under arbetet med enhetstesterna upptäcktes en bugg i `useLocalStorage.ts`. Om ett sparat värde innehöll ogiltig JSON kunde hooken krascha eftersom `JSON.parse()` saknade felhantering.
+
+#### Före buggfix
+
+Testet `returns the initial value when stored JSON is invalid` misslyckades med ett `SyntaxError`. De övriga fyra enhetstesterna passerade.
+
+![Misslyckat enhetstest före buggfix](docs/inl2/bug-before-fix.png)
+
+#### Åtgärd
+
+Jag lade till en `try/catch` runt `JSON.parse()` så att hooken returnerar standardvärdet om det sparade värdet inte går att tolka.
+
+```ts
+if (cachedValue === null) return initialValue
+
+try {
+  return JSON.parse(cachedValue)
+} catch {
+  return initialValue
+}
+```
+
+Det befintliga `useEffect` sparar sedan standardvärdet som giltig JSON.
+
+#### Efter buggfix
+
+Samma test kördes igen utan att testkoden ändrades. Samtliga fem enhetstester passerade, vilket visar att buggen är åtgärdad och att de tidigare testade beteendena fortfarande fungerar.
+
+![Godkända enhetstester efter buggfix](docs/inl2/bug-after-fix.png)
+
+### Testresultat
+
+- Enhetstester: 5 av 5 godkända.
+- Integrationstester: 3 av 3 godkända.
+- Totalt: 8 av 8 godkända tester i INL2.
+
+![Samtliga godkända enhets- och integrationstester](docs/inl2/all-tests-passed.png)
+
+Jag har även kontrollerat att samtliga sex Cypress-tester från INL1 fortfarande passerar efter ändringarna i INL2.
+
+ESLint, Prettier, TypeScript och produktionsbygget har också kontrollerats utan fel.
+
+### Reflektion och AI-användning
+
+Det jag tycker är bra med mockning är att man kan testa olika situationer utan att behöva använda det riktiga API:et. Jag kunde till exempel testa vad som händer om API:et inte fungerar eller om användaren ångrar sig när en serie ska tas bort. Nackdelen är att man inte vet om kommunikationen med det riktiga API:et faktiskt fungerar. Därför tycker jag att det är bra att även ha E2E-testerna från INL1 kvar.
+
+Jag har använt ChatGPT och Codex som hjälp under uppgiften. Vi har utgått från lärarens kursmaterial och tagit en sak i taget. Jag har själv kört testerna och kontrollerat resultaten innan vi gått vidare. Det var intressant att se hur ett enhetstest kunde visa ett fel som jag inte hade tänkt på när jag byggde applikationen. Det har också blivit lättare för mig att förstå skillnaden mellan enhetstester, integrationstester och E2E-tester.
+
 ## Links
 
 - **GitHub:** https://github.com/amanda-andersson/show-tracker
